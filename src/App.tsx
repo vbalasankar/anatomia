@@ -1,5 +1,6 @@
 import type { Note } from './data/catalog';
 import { useEffect, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import Viewer from './scene/Viewer';
 import Left from './ui/Left';
 import Right from './ui/Right';
@@ -72,6 +73,7 @@ export default function App() {
           : right && <aside className="panel w-80 shrink-0 border-l"><Right /></aside>}
       </div>
       <Reader />
+      <Analytics />
     </div>
   );
 }
