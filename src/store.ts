@@ -20,6 +20,8 @@ interface State {
   reading: string | null;                       // structure id open in the full article reader
   deep: string[];                               // tissue views opened, outermost first (empty: body view)
   goDeep: (scene: string) => void;
+  here: { tissue: string; label: string }[];     // other tissues under the pointer when a view was scrolled into
+  probe: boolean;                               // load organ layers so that zooming can reach them
   leaveDeep: () => void;
   byId: Map<string, Structure>;
   definitions: Record<string, string>;
@@ -63,7 +65,7 @@ export async function loadBody(sex: Sex) {
     cache[sex] = new Map(((await r.json()) as Structure[]).map((x) => [x.id, x]));
   }
   useStore.setState({
-    sex, byId: cache[sex]!, deep: [], selected: [], spot: null, hovered: null, removed: [], isolate: false, ghost: false, dissect: false, explode: 0, reading: null, motion: null,
+    sex, byId: cache[sex]!, deep: [], here: [], probe: false, selected: [], spot: null, hovered: null, removed: [], isolate: false, ghost: false, dissect: false, explode: 0, reading: null, motion: null,
     visible: { muscular: true, skeletal: true },
     opacity: {},
   });
@@ -77,8 +79,10 @@ function initialTheme(): 'dark' | 'light' {
 
 export const useStore = create<State>((set, get) => ({
   deep: [],
+  here: [],
+  probe: false,
   goDeep: (scene) => set({ deep: [...get().deep, scene] }),
-  leaveDeep: () => set({ deep: get().deep.slice(0, -1) }),
+  leaveDeep: () => set({ deep: get().deep.slice(0, -1), here: get().deep.length > 1 ? get().here : [] }),
   sex: 'male', setSex: (sex) => { void loadBody(sex); }, zoomOnClick: true, spot: null, theme: initialTheme(), reading: null,
   byId: new Map(), definitions: {}, notes: {},
   visible: { muscular: true, skeletal: true }, opacity: {},
@@ -88,11 +92,11 @@ export const useStore = create<State>((set, get) => ({
   set: (p) => set(p),
   select: (id, additive) => {
     const cur = get().selected;
-    if (!id) return set({ deep: [], selected: [], isolate: false, spot: null, ...(get().spot ? { ghost: false } : {}) });
-    set({ deep: [], spot: null, selected: additive ? (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]) : [id] });
+    if (!id) return set({ deep: [], here: [], selected: [], isolate: false, spot: null, ...(get().spot ? { ghost: false } : {}) });
+    set({ deep: [], here: [], spot: null, selected: additive ? (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]) : [id] });
   },
   remove: (ids) => set({ removed: [...get().removed, ...ids], selected: [], hovered: null, isolate: false }),
-  run: (c) => set({ deep: [], command: { ...c, n: (get().command?.n ?? 0) + 1 } as Command }),
+  run: (c) => set({ deep: [], here: [], command: { ...c, n: (get().command?.n ?? 0) + 1 } as Command }),
   play: (id) => {
     const { motion, visible, opacity, run } = get();
     if (motion === id) { set({ motion: null, visible: before?.visible ?? visible, opacity: before?.opacity ?? {} }); return run({ kind: 'reset' }); }
@@ -103,5 +107,5 @@ export const useStore = create<State>((set, get) => ({
     if (id === 'nerve') run({ kind: 'reset' });
     else run({ kind: 'fit', at: (id === 'heart' ? uniforms.uHeart.value : uniforms.uChest.value).toArray() });
   },
-  preset: (systems) => set({ deep: [], motion: null, ...(get().motion ? { opacity: {} } : {}), visible: Object.fromEntries(systems.map((s) => [s, true])), removed: [], isolate: false }),
+  preset: (systems) => set({ deep: [], here: [], motion: null, ...(get().motion ? { opacity: {} } : {}), visible: Object.fromEntries(systems.map((s) => [s, true])), removed: [], isolate: false }),
 }));

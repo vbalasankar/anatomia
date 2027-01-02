@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { acceleratedRaycast, computeBoundsTree } from 'three-mesh-bvh';
 import { isWrapping, type Structure, type SystemId } from '../data/catalog';
 import { useStore, type Sex } from '../store';
-import { lookFor, material } from './materials';
+import { detailFor, lookFor, material } from './materials';
+import { setAxis } from './detail';
 import { kindOf } from './motion';
 import { registry } from './registry';
 
@@ -86,7 +87,9 @@ export default function SystemModel({ system, sex }: { system: SystemId; sex: Se
       // tinting the single whole-body skin mesh would recolour the entire person
       const hl = info.material === 'Skin' && info.name === 'Skin' ? 0 : isSel && !s.cases ? 2 : s.hovered === info.id ? 1 : 0;
       const seeThrough = isSel && s.attach && system === 'muscular' && hasPatches(info, byId);
-      m.material = material(lookFor(info), seeThrough ? 0.3 : isSel ? 1 : opacity, info.attachment ? 0 : hl, s.phong, kind);
+      const detail = detailFor(info);
+      if (detail === 'muscle' || detail === 'tendon') setAxis(m);
+      m.material = material(lookFor(info), seeThrough ? 0.3 : isSel ? 1 : opacity, info.attachment ? 0 : hl, s.phong, kind, detail);
       m.raycast = vis && (isSel || faded || opacity > 0.25) && !info.attachment ? acceleratedRaycast : noRaycast;
       m.renderOrder = opacity < 0.99 ? 1 : 0;
       // exploded view: push each structure radially away from the body axis

@@ -43,7 +43,7 @@ export default function Right() {
       {info.source === 'ct-mirrored' && <p className="note mt-3">Mirror image of her left side: the right forearm and hand fell outside the CT scan.</p>}
       <div className="mt-3 flex flex-wrap gap-1">
         <button className="btn" onClick={() => st.run({ kind: 'fit' })}>Focus</button>
-        {tissueFor(info) && <button className="btn on" onClick={() => st.set({ deep: [tissueFor(info)!] })}>See inside (tissue)</button>}
+        {tissueFor(info) && <button className="btn on" onClick={() => st.set({ deep: [tissueFor(info)!], here: [] })}>See inside (tissue)</button>}
         <button className={`btn ${isolate ? 'on' : ''}`} onClick={() => st.set({ isolate: !isolate })}>Isolate</button>
         <button className={`btn ${ghost ? 'on' : ''}`} onClick={() => st.set({ ghost: !ghost })}>Fade others</button>
         <button className="btn" onClick={() => st.remove(selected)}>Hide</button>

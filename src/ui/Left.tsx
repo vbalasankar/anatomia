@@ -73,6 +73,9 @@ const TISSUES: [string, string][] = [
   ['Kidney nephrons', 'kidney'], ['Small intestine villi', 'villi'], ['Colon', 'colon'], ['Stomach', 'stomach'], ['Liver', 'liver'],
   ['Pancreas', 'pancreas'], ['Muscle', 'muscle'], ['Bone', 'bone'], ['Cartilage', 'cartilage'], ['Ligament', 'collagen'], ['Skin', 'skin'],
   ['Organ lining', 'lining'], ['Thyroid', 'thyroid'], ['Lymph node', 'lymph'], ['Testis', 'testis'], ['Ovary', 'ovary'],
+  ['Retina', 'retina'], ['Cornea', 'cornea'], ['Lens and iris', 'lens'], ['Inner ear', 'ear'], ['Tooth', 'tooth'], ['Tongue', 'tongue'],
+  ['Salivary gland', 'salivary'], ['Spinal cord', 'spinalcord'], ['Spleen', 'spleen'], ['Thymus', 'thymus'], ['Adrenal', 'adrenal'],
+  ['Pituitary', 'pituitary'], ['Uterus', 'uterus'], ['Airway', 'airway'], ['Breast', 'breast'],
 ];
 
 function openUp(system: SystemId, keep: Keep, frameOn: (s: Structure) => boolean = () => true) {
@@ -107,7 +110,7 @@ function LookInside() {
       <div className="h">Deep zoom: tissues</div>
       <p className="mb-1 text-[11px] muted">Or keep scrolling into any organ.</p>
       <div className="flex flex-wrap gap-1">
-        {TISSUES.map(([label, id]) => <button key={id} className="btn" onClick={() => useStore.getState().set({ deep: [id] })}>{label}</button>)}
+        {TISSUES.map(([label, id]) => <button key={id} className="btn" onClick={() => useStore.getState().set({ deep: [id], here: [] })}>{label}</button>)}
       </div>
     </>
   );

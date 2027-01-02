@@ -299,6 +299,156 @@ export const SCENES: Record<string, Scene> = {
     range(9).forEach((i) => t.tube('Smooth muscle', '#a4453d', [V(-7, -2.7 - (i % 3) * 0.7, -3 + Math.floor(i / 3) * 3), V(0, -2.5 - (i % 3) * 0.7, -3 + Math.floor(i / 3) * 3), V(7, -2.8 - (i % 3) * 0.7, -3 + Math.floor(i / 3) * 3)], 0.42, { amp: 0.06 }));
     t.tube('Vessels', RED, [V(-7, -0.8, 3.6), V(-1, -0.3, 3.7), V(3, -1.2, 3.6), V(7, -0.7, 3.7)], 0.16);
   } },
+  retina: { title: 'Eye: the retina', distance: 17, about: 'Light passes through the nerve layers to reach the rods and cones. Their signal returns through bipolar cells to ganglion cells, whose axons form the optic nerve. Beneath lie pigment cells and the vascular choroid.', build: (t) => {
+    const at = (y: number, step: number, j = 0.15) => { const p: THREE.Vector3[] = []; for (let x = -6; x <= 6; x += step) for (let z = -2.4; z <= 2.4; z += step) p.push(V(x + rnd(-j, j), y + rnd(-j, j), z + rnd(-j, j))); return p; };
+    t.add('Sclera', '#e4ded2', slab(13, 1, 6).translate(0, -6.2, 0), { amp: 0.08 });
+    t.add('Choroid', '#7a2c2a', slab(13, 1.2, 6).translate(0, -5, 0), { amp: 0.1 });
+    range(9).forEach((i) => t.tube('Choroidal vessels', RED, [V(-6.4, -5 + rnd(-0.4, 0.4), -2.6 + i * 0.65), V(0, -5 + rnd(-0.4, 0.4), -2.4 + i * 0.65), V(6.4, -5 + rnd(-0.4, 0.4), -2.6 + i * 0.65)], 0.16));
+    t.many('Pigment epithelium', '#4a3526', 0.34, at(-4, 0.65, 0.04), { squash: [1, 0.8, 1] });
+    at(-2.7, 0.55, 0.08).forEach((p, i) => { if (i % 7 === 0) { t.tube('Cones', '#5f9fd0', [p.clone().add(V(0, 0.8, 0)), p], 0.17); t.tube('Cones', '#5f9fd0', [p, p.clone().add(V(0, -0.75, 0))], 0.08); } else t.tube('Rods', '#d9b45c', [p.clone().add(V(0, 0.85, 0)), p.clone().add(V(0, -1.05, 0))], 0.1); });
+    t.many('Photoreceptor nuclei', NUC, 0.23, at(-1.35, 0.52).concat(at(-0.85, 0.52)));
+    const bi = at(0.7, 1.05, 0.25); t.many('Bipolar cells', '#5f9a5a', 0.3, bi, { squash: [1, 1.3, 1] });
+    bi.forEach((p) => t.tube('Bipolar cells', '#5f9a5a', [p.clone().add(V(rnd(-0.3, 0.3), -1.5, 0)), p, p.clone().add(V(rnd(-0.3, 0.3), 1.5, 0))], 0.05));
+    const g = at(2.6, 1.5, 0.3); t.many('Ganglion cells', '#c9789a', 0.46, g);
+    range(14).forEach((i) => t.tube('Nerve fibres to the optic nerve', NERVE, [V(-6.5, 3.6 + rnd(-0.2, 0.2), -2.4 + i * 0.37), V(0, 3.5 + rnd(-0.3, 0.3), -2.4 + i * 0.37), V(6.5, 3.7 + rnd(-0.2, 0.2), -2.4 + i * 0.37)], 0.07));
+  } },
+
+  cornea: { title: 'Eye: layers of the cornea', distance: 16, about: 'The cornea has a surface epithelium, a thick stroma of very regular collagen sheets with flat keratocytes, and a single-cell inner lining. It has no blood vessels, which helps keep it clear.', build: (t) => {
+    const cells = (part: string, color: string, y: number, r: number, h: number) => { const p: THREE.Vector3[] = []; for (let x = -6; x <= 6; x += r * 1.75) for (let z = -2.5; z <= 2.5; z += r * 1.75) p.push(V(x + rnd(-0.05, 0.05), y, z)); t.many(part, color, r, p, { squash: [1, h, 1] }); };
+    cells('Epithelium: flat surface cells', '#f0d2c4', 4.2, 0.6, 0.25); cells('Epithelium: wing cells', '#e6b3a6', 3.65, 0.45, 0.6); cells('Epithelium: basal cells', '#cf8f88', 2.9, 0.34, 1.5);
+    t.add('Bowman layer', '#dfe6e8', slab(13, 0.35, 5.6).translate(0, 2.2, 0), { amp: 0.04 });
+    range(12).forEach((i) => { const y = 1.75 - i * 0.48; range(9).forEach((k) => t.tube('Stroma: collagen sheets', i % 2 ? '#b9d4dc' : '#cfe1e6', i % 2 ? [V(-6.4, y, -2.4 + k * 0.6), V(6.4, y, -2.4 + k * 0.6)] : [V(-6 + k * 1.5, y, -2.7), V(-6 + k * 1.5, y, 2.7)], 0.2, { alpha: 0.55, amp: 0.01 })); if (i % 2) t.many('Keratocytes', '#8f6aa8', 0.22, range(5).map(() => V(rnd(-5.5, 5.5), y - 0.24, rnd(-1, 2.6))), { squash: [3, 0.35, 1.4] }); });
+    t.add('Descemet membrane', '#d8c7a0', slab(13, 0.25, 5.6).translate(0, -4.2, 0), { amp: 0.03 });
+    cells('Endothelium', '#e0a6a0', -4.6, 0.5, 0.35);
+  } },
+
+  lens: { title: 'Eye: lens and iris', distance: 17, about: 'The lens is built of long transparent fibre cells in onion-like layers inside a capsule, held by fine zonules to the ciliary body. The pigmented iris in front sets the size of the pupil.', build: (t) => {
+    const oval = (part: string, color: string, r: number, o = {}) => t.add(part, color, new THREE.SphereGeometry(r, 64, 48, Math.PI * 0.85, Math.PI * 1.35).scale(1, 1, 0.5), { amp: 0.04, ...o });
+    oval('Lens capsule', '#bfe0ea', 4, { alpha: 0.35 }); [3.6, 3, 2.4, 1.8, 1.1].forEach((r, i) => oval('Lens fibres in layers', i % 2 ? '#dcebc9' : '#c9dfb4', r, { alpha: 0.75 }));
+    range(72).forEach((i) => { const a = (i / 72) * 6.283; t.tube('Zonules (suspensory fibres)', '#e6dfc8', [V(Math.cos(a) * 3.9, Math.sin(a) * 3.9, 0), V(Math.cos(a + 0.03) * 5.7, Math.sin(a + 0.03) * 5.7, -0.4)], 0.028); });
+    range(40).forEach((i) => { const a = (i / 40) * 6.283; t.tube('Ciliary processes', '#6d4234', [V(Math.cos(a) * 5.6, Math.sin(a) * 5.6, -0.4), V(Math.cos(a) * 6.9, Math.sin(a) * 6.9, -0.2)], 0.32); });
+    range(150).forEach((i) => { const a = (i / 150) * Math.PI * 1.45 + Math.PI * 0.8; t.tube('Iris (stroma and muscle)', i % 3 ? '#7a5230' : '#a97c45', [V(Math.cos(a) * 2, Math.sin(a) * 2, 2.5), V(Math.cos(a + rnd(-0.04, 0.04)) * 4.2, Math.sin(a + rnd(-0.04, 0.04)) * 4.2, 2.6), V(Math.cos(a) * 6.4, Math.sin(a) * 6.4, 1.6)], 0.11); });
+  } },
+
+  ear: { title: 'Inner ear: organ of Corti', deeper: 'synapse', distance: 16, about: 'Inside the cochlea, sound moves the basilar membrane. One row of inner hair cells and three rows of outer hair cells bend their bristles against the overlying tectorial membrane.', build: (t) => {
+    t.add('Basilar membrane', '#d8c7a0', slab(13, 0.5, 9).translate(0, -3, 0), { amp: 0.06 });
+    range(11).forEach((i) => { const x = -5.5 + i * 1.1;
+      ([[-2, 'Inner hair cells', '#d0524a'], [0.6, 'Outer hair cells', '#e08a4a'], [1.8, 'Outer hair cells', '#e08a4a'], [3, 'Outer hair cells', '#e08a4a']] as [number, string, string][]).forEach(([z, n, c]) => { t.tube(n, c, [V(x, -1.2, z), V(x, 0.9, z)], 0.4); t.ball('Nuclei', NUC, V(x, -0.8, z + 0.36), 0.2); range(9).forEach((k) => t.tube('Stereocilia (hair bundles)', '#f2e6c0', [V(x - 0.24 + (k % 3) * 0.24, 0.9, z - 0.2 + Math.floor(k / 3) * 0.2), V(x - 0.24 + (k % 3) * 0.24, 1.35 + Math.floor(k / 3) * 0.28, z - 0.2 + Math.floor(k / 3) * 0.2)], 0.05)); t.tube('Supporting cells', '#8fb8a0', [V(x + 0.55, -2.8, z), V(x + 0.5, -0.9, z), V(x + 0.55, 0.8, z)], 0.2); });
+      t.tube('Pillar cells (tunnel of Corti)', '#5f9a8a', [V(x, -2.7, -1.5), V(x, 0.8, -0.8)], 0.2); t.tube('Pillar cells (tunnel of Corti)', '#5f9a8a', [V(x, -2.7, -0.1), V(x, 0.8, -0.8)], 0.2);
+      t.tube('Cochlear nerve fibres', NERVE, [V(x, -1.1, -2), V(x * 0.7, -2.4, -3), V(x * 0.3, -3.6, -6)], 0.09); });
+    t.add('Tectorial membrane', '#a9c8e0', slab(13, 0.6, 5.8).translate(0, 2.5, 0.4), { amp: 0.12, alpha: 0.45 });
+  } },
+
+  tooth: { title: 'Tooth: enamel, dentine and pulp', distance: 17, about: 'Hard enamel covers the crown and cementum the root. Below is dentine, full of fine tubules, around the living pulp with its vessels and nerves. A ligament holds the root in its socket.', build: (t) => {
+    const turn = (part: string, color: string, profile: number[][], o = {}) => t.add(part, color, new THREE.LatheGeometry(new THREE.SplineCurve(profile.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(70), 72, Math.PI * 0.25, Math.PI * 1.5), { amp: 0.03, ...o });
+    turn('Enamel', '#f4f1e6', [[3, 1], [3.5, 2.6], [3.4, 4.4], [2.4, 5.3], [1.2, 4.9], [0.01, 5.3]]);
+    turn('Dentine', '#e6cf94', [[0.5, -6], [1.3, -3.4], [2.2, -1], [2.9, 1], [2.8, 2.8], [2.3, 4], [1, 4.3], [0.01, 4.5]]);
+    turn('Pulp', '#c8605a', [[0.12, -6], [0.4, -3], [0.7, -0.5], [1.3, 1.2], [1.1, 2.6], [0.6, 2.4], [0.01, 2.7]]);
+    turn('Cementum', '#cbb07a', [[0.65, -6.2], [1.5, -3.4], [2.42, -1], [3.08, 1]]);
+    turn('Periodontal ligament', '#d99a8c', [[0.9, -6.5], [1.85, -3.4], [2.8, -1], [3.4, 0.7]], { alpha: 0.5 });
+    turn('Socket bone', '#d6c7a4', [[1.5, -7], [2.6, -3.4], [3.6, -1], [4.3, 0.2]], { amp: 0.22 });
+    turn('Gum', '#d9827c', [[4.5, -0.6], [4.4, 0.6], [3.8, 1.4], [3.2, 1.7]], { amp: 0.08 });
+    range(260).forEach((i) => { const a = i * 2.39996, y = -4.5 + (i % 37) * 0.22, r0 = y < 1 ? 0.5 + (y + 4.5) * 0.12 : 1.25, r1 = y < -1 ? 1.1 + (y + 4.5) * 0.28 : 2.7; if (Math.cos(a - Math.PI) < -0.75) return; t.tube('Dentinal tubules', '#b8955a', [V(Math.sin(a) * r0, y, Math.cos(a) * r0), V(Math.sin(a) * r1, y + 0.5, Math.cos(a) * r1)], 0.022); });
+    [RED, VEIN, NERVE].forEach((c, k) => t.tube(['Pulp artery', 'Pulp vein', 'Pulp nerve'][k], c, [V(0, -7.5, 0), V((k - 1) * 0.18, -3, 0.1), V((k - 1) * 0.6, 0.6, 0), V((k - 1) * 0.5, 2.1, 0)], 0.08));
+  } },
+
+  tongue: { title: 'Tongue: papillae and taste buds', distance: 17, about: 'The top of the tongue is covered in papillae. Filiform ones give grip; fungiform and circumvallate ones carry taste buds, barrel-shaped clusters of cells that reach the surface at a pore.', build: (t) => {
+    t.add('Mucosa', '#d98a84', slab(15, 1, 9).translate(0, -0.5, 0), { amp: 0.15 });
+    t.add('Muscle of the tongue', '#a4453d', slab(15, 2, 9).translate(0, -2.1, 0), { amp: 0.08, bands: 11 });
+    range(260).forEach(() => { const x = rnd(-7, 7), z = rnd(-4, 4); if (Math.hypot(x, z) < 2.6 || Math.hypot(x - 4.5, z + 1) < 1.3) return; t.tube('Filiform papillae', '#e7b4ac', [V(x, -0.1, z), V(x + 0.1, 0.8, z), V(x + 0.45, rnd(1.3, 1.9), z - 0.1)], 0.13); });
+    t.add('Fungiform papilla', '#d9534f', new THREE.SphereGeometry(1.05, 40, 28).scale(1, 0.85, 1).translate(4.5, 0.75, -1), { amp: 0.07 });
+    t.add('Circumvallate papilla', '#e0928a', new THREE.CylinderGeometry(1.9, 1.75, 2.2, 56, 24, true, 0, Math.PI * 1.35).rotateY(Math.PI * 0.65).translate(0, 1, 0), { amp: 0.06, alpha: 0.8 });
+    t.add('Circumvallate papilla', '#e0928a', new THREE.CircleGeometry(1.9, 56).rotateX(-Math.PI / 2).translate(0, 2.1, 0), { amp: 0.08 });
+    [0.6, 1.4, 2.4, 3.3].forEach((a) => { const c = V(Math.sin(a + 4.4) * 1.5, 0.95, Math.cos(a + 4.4) * 1.5); range(9).forEach((k) => { const u = (k / 9) * 6.28; t.tube('Taste bud cells', k % 3 ? '#e6cf8a' : '#8fb86a', [c.clone().add(V(Math.cos(u) * 0.08, 0.55, Math.sin(u) * 0.08)), c.clone().add(V(Math.cos(u) * 0.34, 0, Math.sin(u) * 0.34)), c.clone().add(V(Math.cos(u) * 0.1, -0.55, Math.sin(u) * 0.1))], 0.09); }); t.tube('Taste nerve fibres', NERVE, [c.clone().add(V(0, -0.55, 0)), V(c.x * 0.6, -0.9, c.z * 0.6), V(0.3, -3.2, 0)], 0.08); });
+  } },
+
+  salivary: { title: 'Salivary and tear glands', distance: 17, about: 'Secretory end pieces (acini) of watery serous cells or pale mucous cells drain through small ducts into larger ones.', build: (t) => {
+    dirs(13).forEach((d, i) => { const c = d.clone().multiplyScalar(5), mucous = i % 3 === 0; dirs(16).forEach((e) => t.ball(mucous ? 'Mucous acini' : 'Serous acini', mucous ? '#e8d6c4' : '#b9677a', c.clone().addScaledVector(e, 0.85), 0.52)); t.many('Myoepithelial cells', '#8f6aa8', 0.2, dirs(6).map((e) => c.clone().addScaledVector(e, 1.4)), { squash: [2.4, 0.5, 0.8] }); t.tube('Intercalated and striated ducts', '#d9a85a', [c, c.clone().multiplyScalar(0.55).add(V(0, -0.5, 0)), V(0, -2, 0)], 0.26); });
+    t.tube('Excretory duct', '#c98f3a', [V(0, -2, 0), V(0.8, -5, 0), V(1.2, -8, 0)], 0.6); t.tube('Blood vessels', RED, [V(-8, -5, 1), V(-2, -1, 1), V(1, 2, 1.4), V(6, 4, 1)], 0.18);
+  } },
+
+  spleen: { title: 'Spleen: red and white pulp', distance: 19, about: 'Blood is filtered here. White pulp is immune tissue sleeved around small arteries; the surrounding red pulp is a spongy bed of sinusoids that removes old red cells.', build: (t) => {
+    t.add('Capsule', '#b98a96', slab(16, 0.5, 8).translate(0, 6, -1), { amp: 0.15 });
+    [-4, 1.5, 5].forEach((x) => t.tube('Trabeculae', '#d8c0a8', [V(x, 6, -2), V(x + 0.6, 3, -2.4), V(x - 0.4, 1, -2)], 0.3));
+    const white = [V(-3.6, 0.6, 0), V(3.4, -1, 0.4), V(0.6, 3.4, -1.2)];
+    t.tube('Central arteries', RED, [V(-9, -1, 0), white[0], V(-0.4, 2.2, -0.6), white[2], white[1], V(8, -2, 0)], 0.25);
+    const w: THREE.Vector3[] = [], germ: THREE.Vector3[] = [];
+    white.forEach((c) => { dirs(110).forEach((d) => w.push(c.clone().addScaledVector(d, rnd(1.2, 1.7)))); dirs(40).forEach((d) => germ.push(c.clone().addScaledVector(d, rnd(0.4, 0.85)))); });
+    t.many('White pulp: lymphocytes', '#7c6bb0', 0.28, w); t.many('White pulp: germinal centre', '#c9b8e6', 0.27, germ);
+    const red = scatter(700, [-7.5, 7.5], [-6, 5], [-3, 1.5]).filter((p) => white.every((c) => p.distanceTo(c) > 2.3));
+    t.many('Red pulp: red blood cells', '#a81d18', 0.3, red, { squash: [1, 0.45, 1] });
+    range(16).forEach((i) => { const a = V(-7 + (i % 8) * 2, i < 8 ? -4.6 : -2.8, rnd(-2, 0.5)); if (white.some((c) => a.distanceTo(c) < 2.6)) return; t.tube('Red pulp: venous sinusoids', '#4f5fa8', [a, a.clone().add(V(rnd(-1, 1), -1, rnd(-1, 1))), a.clone().add(V(rnd(-1.4, 1.4), -2.2, 0))], 0.36, { alpha: 0.6 }); });
+    t.many('Macrophages', '#e0a04a', 0.36, scatter(30, [-7, 7], [-5.5, 4], [0, 1.8]).filter((p) => white.every((c) => p.distanceTo(c) > 2)));
+  } },
+
+  thymus: { title: 'Thymus', distance: 18, about: 'Where T cells mature. Each lobule has a densely packed cortex of young lymphocytes and a looser medulla containing rounded Hassall corpuscles.', build: (t) => {
+    [[-4.6, 0.6], [4.6, 0.8], [0, -4.4], [0.2, 5]].forEach(([x, y]) => { const c = V(x, y, 0); const cortex: THREE.Vector3[] = [], med: THREE.Vector3[] = [];
+      range(260).forEach(() => { const a = rnd(0, 6.28), r = rnd(1.6, 2.8); cortex.push(c.clone().add(V(Math.cos(a) * r, Math.sin(a) * r, rnd(-0.8, 0.8)))); }); range(45).forEach(() => { const a = rnd(0, 6.28), r = rnd(0, 1.4); med.push(c.clone().add(V(Math.cos(a) * r, Math.sin(a) * r, rnd(-0.6, 0.6)))); });
+      t.many('Cortex: young T cells', '#5f4a98', 0.24, cortex); t.many('Medulla: maturing T cells', '#a895d0', 0.23, med); t.many('Epithelial reticular cells', '#d8a07a', 0.34, range(14).map(() => c.clone().add(V(rnd(-2, 2), rnd(-2, 2), 0.7))));
+      const h = c.clone().add(V(0.3, -0.2, 0.9)); [0.72, 0.5, 0.3].forEach((r, i) => t.add('Hassall corpuscle', i % 2 ? '#e8b0a8' : '#c97a80', new THREE.TorusGeometry(r, 0.13, 10, 40).translate(h.x, h.y, h.z), { amp: 0.06 }));
+      t.add('Capsule and septa', '#d3bfa2', new THREE.TorusGeometry(3.1, 0.14, 10, 80).translate(c.x, c.y, -0.5), { amp: 0.12 }); });
+    t.tube('Blood vessels', RED, [V(-9, -5, 1), V(-2, -0.5, 1), V(1, 1, 1.2), V(9, 5, 0.6)], 0.16);
+  } },
+
+  adrenal: { title: 'Adrenal gland: cortex and medulla', distance: 19, about: 'Three cortical zones make different hormones (aldosterone, cortisol, androgens); the central medulla releases adrenaline and noradrenaline.', build: (t) => {
+    t.add('Capsule', '#c9b08a', slab(13, 0.6, 5).translate(0, 7, 0), { amp: 0.12 });
+    range(7).forEach((i) => dirs(46).forEach((d, k) => { if (k === 0) t.tube('Capillaries (sinusoids)', RED, [V(-5.4 + i * 1.8, 6.6, 1), V(-6 + i * 1.8, 5, 1.1), V(-5.4 + i * 1.8, 3.8, 1)], 0.1); t.ball('Zona glomerulosa', '#e0b04a', V(-5.4 + i * 1.8, 5.2, 0).addScaledVector(d, 0.85), 0.27); }));
+    const f: THREE.Vector3[] = [], r: THREE.Vector3[] = [], m: THREE.Vector3[] = [];
+    range(17).forEach((i) => { const x = -6 + i * 0.75; for (let y = 3.6; y > -1.6; y -= 0.56) [-0.5, 0.15, 0.8].forEach((z) => f.push(V(x + rnd(-0.08, 0.08), y, z))); t.tube('Capillaries (sinusoids)', RED, [V(x + 0.37, 4, 1.1), V(x + 0.37, 1, 1.2), V(x + 0.37, -1.6, 1.1)], 0.08); });
+    scatter(260, [-6, 6], [-3.6, -1.9], [-1, 1]).forEach((p) => r.push(p)); scatter(220, [-6, 6], [-7, -4], [-1, 1]).forEach((p) => m.push(p));
+    t.many('Zona fasciculata', '#e9cf7a', 0.33, f); t.many('Zona reticularis', '#b9894a', 0.3, r); t.many('Medulla: chromaffin cells', '#8f4a5a', 0.45, m);
+    t.tube('Central vein', VEIN, [V(-7, -5.4, 0.8), V(0, -5.8, 1), V(7, -5.2, 0.8)], 0.55);
+  } },
+
+  pituitary: { title: 'Pituitary gland', distance: 18, about: 'The front lobe is cords of hormone-making cells among wide capillaries. The back lobe is mostly nerve fibres from the hypothalamus, which store and release oxytocin and vasopressin.', build: (t) => {
+    const cells: THREE.Vector3[][] = [[], [], []];
+    range(420).forEach((i) => cells[i % 3].push(V(rnd(-7, -0.6), rnd(-5, 5), rnd(-1.4, 1.2))));
+    ['Acidophils', 'Basophils', 'Chromophobes'].forEach((n, i) => t.many(`Front lobe: ${n}`, ['#d0625a', '#6a6ab8', '#e4c9b8'][i], 0.4, cells[i]));
+    range(6).forEach((i) => t.tube('Capillaries', RED, [V(-7.5, -4.5 + i * 1.8, 1.4), V(-4, -3.8 + i * 1.6, 1.6), V(-0.8, -4.6 + i * 1.8, 1.3)], 0.22));
+    range(44).forEach((i) => { const y = -5 + (i % 22) * 0.46, z = i < 22 ? -0.6 : 0.6; const pts = [V(2.5, 8, 0), V(1.6 + rnd(0, 1), 5, z * 0.5), V(2 + rnd(0, 2), y + 1, z), V(5 + rnd(-1, 1.5), y, z + rnd(-0.4, 0.4))]; t.tube('Back lobe: nerve fibres', NERVE, pts, 0.07); t.ball('Back lobe: hormone stores (Herring bodies)', '#e08a3c', pts[3], 0.24); });
+    t.many('Back lobe: pituicytes', '#8f7ab8', 0.28, scatter(70, [1.2, 7], [-5, 4.5], [-1.2, 1.4]));
+  } },
+
+  spinalcord: { title: 'Spinal cord in section', deeper: 'synapse', distance: 17, about: 'A butterfly of grey matter (nerve cell bodies) sits inside white matter (myelinated tracts). Sensory roots enter at the back; motor roots leave from the front.', build: (t) => {
+    const grey = (x: number, y: number) => ((Math.abs(x) - 1.7) / 1.1) ** 2 + ((y + 1.5) / 1.9) ** 2 < 1 || ((Math.abs(x) - 1.6) / 0.7) ** 2 + ((y - 1.8) / 2.3) ** 2 < 1 || (Math.abs(x) < 1.6 && Math.abs(y) < 0.6);
+    const white: THREE.Vector3[] = [], g: THREE.Vector3[] = [];
+    for (let x = -6; x <= 6; x += 0.42) for (let y = -4.6; y <= 4.6; y += 0.42) { if ((x / 6) ** 2 + (y / 4.6) ** 2 > 1 || Math.hypot(x, y) < 0.35 || (Math.abs(x) < 0.16 && y < -1)) continue; if (grey(x, y)) g.push(V(x, y, rnd(-0.1, 0.1))); else white.push(V(x + rnd(-0.08, 0.08), y + rnd(-0.08, 0.08), 0)); }
+    white.forEach((p) => { t.tube('White matter: myelinated axons', '#f1e9d6', [p.clone().setZ(-2.6), p.clone().setZ(rnd(-0.2, 0.25))], 0.19, { amp: 0.008 }); t.add('Axon cut ends', '#a86a1c', new THREE.CircleGeometry(0.08, 10).translate(p.x, p.y, 0.27), { amp: 0 }); });
+    t.many('Grey matter', '#c99a92', 0.27, g.map((p) => p.clone().setZ(-0.4)));
+    g.filter((_, i) => i % 9 === 0).forEach((p) => { t.ball('Nerve cell bodies', '#e2bd66', p.clone().setZ(0.2), 0.25); dirs(5).forEach((d) => t.tube('Dendrites', '#e8cd84', [p.clone().setZ(0.2), p.clone().setZ(0.2).addScaledVector(d, 0.7)], 0.05)); });
+    t.add('Central canal', '#7a4fa0', new THREE.TorusGeometry(0.3, 0.1, 10, 28), { amp: 0.02 });
+    [-1, 1].forEach((s) => { range(4).forEach((k) => { t.tube('Sensory (dorsal) rootlets', '#d9a23c', [V(s * 1.7, 3.6, -k * 0.35), V(s * 4, 5.6, -k * 0.2), V(s * 7.6, 2.4, 0)], 0.13); t.tube('Motor (ventral) rootlets', '#c9783a', [V(s * 1.9, -2.8, -k * 0.35), V(s * 4, -5.4, -k * 0.2), V(s * 7.6, 1.8, 0)], 0.13); }); t.add('Dorsal root ganglion', '#e2bd66', new THREE.SphereGeometry(0.85, 32, 24).scale(1.4, 1, 1).translate(s * 6.2, 4, 0), { amp: 0.1 }); });
+  } },
+
+  uterus: { title: 'Uterus: the endometrium', distance: 18, about: 'The lining has a surface layer, tubular glands and coiled spiral arteries over thick interlacing smooth muscle. It is rebuilt each menstrual cycle.', build: (t) => {
+    const top: THREE.Vector3[] = []; for (let x = -7; x <= 7; x += 0.46) for (let z = -3; z <= 1.6; z += 0.46) top.push(V(x, 3 + rnd(-0.05, 0.05), z)); t.many('Surface epithelium', '#e7a89d', 0.3, top, { squash: [1, 1.3, 1] });
+    t.add('Stroma', '#e6aeb0', slab(14.5, 5.4, 3).translate(0, 0.2, -1.6), { amp: 0.15, alpha: 0.85 });
+    range(9).forEach((i) => { const x = -6 + i * 1.5; t.tube('Uterine glands', '#c9607a', range(11).map((k) => V(x + Math.sin(k * 1.3 + i) * (0.1 + k * 0.035), 3 - k * 0.5, 0.4 + Math.cos(k * 1.1 + i) * 0.2)), 0.27); if (i % 2) t.tube('Spiral arteries', RED, range(46).map((k) => V(x + 0.75 + Math.cos(k * 1.2) * 0.34, -4 + k * 0.14, 0.4 + Math.sin(k * 1.2) * 0.34)), 0.1); });
+    range(46).forEach(() => { const a = V(rnd(-7, 7), rnd(-6.8, -3.4), rnd(-2.4, 1)), d = V(rnd(-1, 1), rnd(-0.35, 0.35), rnd(-0.5, 0.5)).normalize().multiplyScalar(2.6); t.tube('Smooth muscle (myometrium)', '#a4453d', [a.clone().sub(d), a.clone().add(V(0, rnd(-0.3, 0.3), 0)), a.clone().add(d)], 0.34); });
+  } },
+
+  airway: { title: 'Airway lining: cilia', distance: 16, about: 'Tall ciliated cells beat mucus upward and out; goblet cells make the mucus and basal cells renew the layer.', build: (t) => {
+    const cil: THREE.Vector3[][] = [];
+    range(8).forEach((i) => range(4).forEach((j) => { const x = -6.3 + i * 1.8, z = -3 + j * 1.8, goblet = (i + j * 3) % 7 === 0;
+      t.add(goblet ? 'Goblet cells' : 'Ciliated cells', goblet ? '#efdfc2' : '#e39d96', new THREE.CylinderGeometry(0.85, 0.55, 4.4, 7, 24).translate(x, 0, z), { amp: 0.09, alpha: 0.9 });
+      if (goblet) t.many('Mucus granules', '#d7c06a', 0.24, scatter(14, [x - 0.4, x + 0.4], [2, 2.7], [z - 0.4, z + 0.4]));
+      else range(38).forEach((k) => { const a = k * 2.4, r = Math.sqrt(k / 38) * 0.72, bx = x + Math.cos(a) * r, bz = z + Math.sin(a) * r; cil.push([V(bx, 2.2, bz), V(bx + 0.15, 3, bz), V(bx + 0.55 + Math.sin(x + z) * 0.15, 3.5, bz)]); });
+      t.ball('Basal cells', '#b5655e', V(x + 0.9, -1.9, z + 0.9), 0.55); t.ball('Nuclei', NUC, V(x, -0.8 + rnd(-0.5, 0.5), z), 0.42); }));
+    cil.forEach((p) => t.tube('Cilia', '#f2c9bd', p, 0.045));
+    t.add('Mucus layer', '#d9d27a', slab(15, 0.4, 7.6).translate(0, 4.2, -0.3), { amp: 0.28, alpha: 0.35 });
+    t.add('Basement membrane', '#d8c7a0', slab(15, 0.3, 7.6).translate(0, -2.5, -0.3), { amp: 0.04 });
+    t.add('Connective tissue', '#e8c9b4', slab(15, 2, 7.6).translate(0, -3.7, -0.3), { amp: 0.18 });
+    t.tube('Vessels', RED, [V(-7, -3.8, 3.7), V(-1, -3.3, 3.8), V(7, -3.9, 3.7)], 0.2);
+  } },
+
+  breast: { title: 'Breast: glandular tissue', distance: 18, about: 'Lobules of small secretory sacs drain through branching ducts towards the nipple, set in connective and fatty tissue.', build: (t) => {
+    const tips = [V(-5, 2.5, 0), V(-4.2, -2.8, 0.4), V(0, 4.4, -0.4), V(0.6, -4.6, 0), V(4.6, 2.8, 0.2), V(5, -2.2, -0.4)];
+    tips.forEach((c) => { dirs(34).forEach((d) => t.ball('Lobules (acini)', '#d9808a', c.clone().addScaledVector(d, rnd(0.6, 1.25)), 0.4)); t.tube('Lactiferous ducts', '#e6c98a', [c, c.clone().multiplyScalar(0.5).add(V(rnd(-0.6, 0.6), rnd(-0.6, 0.6), 0.3)), V(0, 0, 1.4)], 0.22); });
+    t.tube('Lactiferous sinus and nipple duct', '#d9a85a', [V(0, 0, 1.4), V(0, 0, 3.4), V(0, 0, 5)], 0.5);
+    t.many('Fat cells', '#e9cb66', 0.75, scatter(170, [-8, 8], [-6.5, 6.5], [-3.6, -1.4]), {});
+    range(8).forEach((i) => t.tube('Suspensory (Cooper) ligaments', '#e4d6c0', [V(-7 + i * 2, -6.5, -2.4), V(-6 + i * 1.7 + rnd(-1, 1), 0, -1), V(-7 + i * 2, 6.5, -2)], 0.09));
+    t.tube('Blood vessels', RED, [V(-8, -1, 1), V(-2, 1.6, 0.8), V(2, -1.4, 0.8), V(8, 0.6, 0.6)], 0.18);
+  } },
 };
 
 /** A stretch of muscle cell: myofibrils with Z discs, mitochondria, reticulum and membrane. */

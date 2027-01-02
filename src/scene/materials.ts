@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Structure } from '../data/catalog';
 import { animate, type Kind } from './motion';
+import { surface, type Detail } from './detail';
 
 /** Tissue colours follow atlas convention (arteries red, veins blue, nerves yellow); they are not photographic textures. */
 interface Look { color: string; rough: number; coat: number }
@@ -40,24 +41,23 @@ export function lookFor(s: Structure): Look {
   return { color: '#b96f66', rough: 0.45, coat: 0.3 };
 }
 
-/** Subtle object-space value noise so large surfaces do not look like flat plastic. */
-function mottle(shader: THREE.WebGLProgramParametersWithUniforms) {
-  shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed,1.0)).xyz;');
-  shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>
-      varying vec3 vW;
-      float h(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
-      float vn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-        return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x), mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x), f.y),
-                   mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x), mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x), f.y), f.z); }`)
-    .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.86 + 0.18*vn(vW*90.0) + 0.1*vn(vW*320.0);');
+/** Which procedural surface texture a structure gets. */
+export function detailFor(s: Structure): Detail {
+  const m = s.material, n = s.name.toLowerCase();
+  if (s.attachment || s.color) return '';
+  if (/Teeth|Dentine/.test(m)) return '';
+  if (/^Bone/.test(m)) return 'bone';
+  if (/Ligament|capsule|Fascia|Cartilage/.test(m) || (s.system === 'muscular' && /tendon|aponeurosis/.test(n))) return 'tendon';
+  if (/^(Artery|Pulmonary artery|Vein|Nerve)/.test(m)) return 'vessel';
+  if (/^Skin/.test(m) || s.system === 'surface') return 'skin';
+  if (s.system === 'muscular') return 'muscle';
+  if (s.system === 'nervous') return /LCR/.test(m) ? '' : 'brain';
+  return 'organ';
 }
 
 const cache = new Map<string, THREE.Material>();
-export function material(look: Look, opacity: number, highlight: 0 | 1 | 2, phong: boolean, kind: Kind = ''): THREE.Material {
-  const key = `${look.color}|${look.rough}|${opacity.toFixed(2)}|${highlight}|${phong}|${kind}`;
+export function material(look: Look, opacity: number, highlight: 0 | 1 | 2, phong: boolean, kind: Kind = '', detail: Detail = ''): THREE.Material {
+  const key = `${look.color}|${look.rough}|${opacity.toFixed(2)}|${highlight}|${phong}|${kind}|${detail}`;
   let m = cache.get(key);
   if (m) return m;
   const emissive = highlight === 2 ? '#0062ff' : highlight === 1 ? '#5aa9ff' : '#000000';
@@ -69,9 +69,13 @@ export function material(look: Look, opacity: number, highlight: 0 | 1 | 2, phon
   };
   m = phong
     ? new THREE.MeshPhongMaterial({ ...base, shininess: (1 - look.rough) * 90, specular: '#333333' })
-    : new THREE.MeshPhysicalMaterial({ ...base, roughness: look.rough, metalness: 0, clearcoat: look.coat, clearcoatRoughness: 0.35 });
-  m.onBeforeCompile = (shader) => { mottle(shader); if (kind) animate(shader, kind); };
-  m.customProgramCacheKey = () => `tissue-${kind}`;
+    : new THREE.MeshPhysicalMaterial({
+      ...base, roughness: look.rough, metalness: 0, clearcoat: look.coat, clearcoatRoughness: 0.22,
+      // soft grazing-angle glow, as on moist tissue
+      sheen: detail === 'bone' || detail === '' ? 0 : 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color(look.color).lerp(new THREE.Color('#ffb0a0'), 0.4),
+    });
+  m.onBeforeCompile = (shader) => { surface(shader, detail); if (kind) animate(shader, kind); };
+  m.customProgramCacheKey = () => `tissue-${kind}-${detail}`;
   cache.set(key, m);
   return m;
 }

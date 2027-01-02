@@ -158,3 +158,15 @@ Graphics techniques used here:
 | Physically based shading with clearcoat and sheen | `kit.ts` | Moist tissue highlights |
 | Screen-space ambient occlusion, fog, vignette, ACES tone mapping, SMAA | `DeepView.tsx` | Depth cues between crowded cells |
 | Semantic level of detail (representation changes with zoom) | `DeepTrigger.tsx`, `DeepView.tsx` | Detail is only built when it is looked at |
+
+## 5c. Surface realism (`src/scene/detail.ts`)
+
+Surface texture is computed per pixel from 3D position, with no image textures or UV maps: fibre streaks along each muscle's principal axis (power iteration on the vertex covariance), bone grain and pores, skin tone variation, organ mottling and fine surface veins, and bump mapping from screen-space derivatives (Mikkelsen 2010). Fine detail fades out below pixel size to limit shimmer. Materials add clearcoat and sheen for a moist look; tissue views also use soft shadow maps and depth of field.
+
+The texture is decorative. Fibre direction is one axis per mesh, so fan-shaped muscles are only approximate, and the drawn veins and pores are not real vessels or pores.
+
+### Which tissue opens when you scroll in
+
+The ray under the pointer is followed up to 0.25 m past the first surface. The first organ on it opens (so the head leads to brain, not skull); with no organ there, the visible surface opens. The **At this spot** buttons switch to the other layers crossed by the ray. Organ layers are loaded automatically when the camera comes close, even if switched off.
+
+Every structure on both bodies maps to a tissue view (checked by `tissue.test.ts`). Organs with their own tissue, including retina, cornea, lens, inner ear, tooth, tongue, salivary gland, spinal cord, spleen, thymus, adrenal, pituitary, uterus, airway and breast, are matched by name in `pick.ts` before the general rule for their system.

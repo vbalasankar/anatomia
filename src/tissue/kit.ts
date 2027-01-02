@@ -1,5 +1,6 @@
 // Procedural building blocks for the tissue views. Everything here is generated, not scanned.
 import * as THREE from 'three';
+import { surface } from '../scene/detail';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -38,10 +39,15 @@ export function organic(g: THREE.BufferGeometry, amp: number, freq: number, band
 }
 
 export interface Opts { amp?: number; freq?: number; bands?: number; alpha?: number }
-const material = (color: string, alpha = 1) => new THREE.MeshPhysicalMaterial({
-  color, vertexColors: true, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.35, sheen: 0.4, sheenColor: new THREE.Color(color),
+const material = (color: string, alpha = 1) => {
+  const m = new THREE.MeshPhysicalMaterial({
+  color, vertexColors: true, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.2, sheen: 0.5, sheenColor: new THREE.Color(color),
   transparent: alpha < 1, opacity: alpha, depthWrite: alpha >= 0.6, side: THREE.DoubleSide,
-});
+  });
+  m.onBeforeCompile = (shader) => surface(shader, 'cell', true);
+  m.customProgramCacheKey = () => 'cell';
+  return m;
+};
 
 /** One tissue scene: meshes grouped under named parts so the legend can highlight them. */
 export class Tissue {

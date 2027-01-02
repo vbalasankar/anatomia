@@ -39,6 +39,7 @@ export function kindOf(motion: Motion, s: Structure, centre: THREE.Vector3, size
 
 const COMMON = `
 uniform float uTime; uniform vec3 uHeart; uniform vec3 uChest; uniform vec2 uDome; uniform vec3 uHead;
+varying vec3 vW;
 float beat(float t, float at, float len) { float x = fract(t - at) / len; return x < 1.0 ? pow(sin(3.14159265 * x), 2.0) : 0.0; }
 float breath() { return 0.5 - 0.5 * cos(uTime * 6.2831853 / 4.0); }
 `;
@@ -62,7 +63,7 @@ const GLOW: Partial<Record<Kind, string>> = {
   nerve: 'totalEmissiveRadiance += vec3(1.0, 0.85, 0.25) * 1.6 * beat(uTime * 0.7 - distance(vW, uHead) * 1.8, 0.0, 0.16);',
 };
 
-/** Adds one kind of movement to a three.js standard shader that already declares `vW` (world position). */
+/** Adds one kind of movement to a three.js standard shader. */
 export function animate(shader: THREE.WebGLProgramParametersWithUniforms, kind: Kind) {
   Object.assign(shader.uniforms, uniforms);
   shader.vertexShader = shader.vertexShader

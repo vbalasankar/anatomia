@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { DepthOfField, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -13,12 +13,13 @@ function Lights() {
   const { gl, scene } = useThree();
   useEffect(() => {
     const pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = env; scene.environmentIntensity = 0.35;
+    scene.environment = env; scene.environmentIntensity = 0.28;
     return () => { env.dispose(); pm.dispose(); };
   }, [gl, scene]);
   return (
     <>
-      <directionalLight position={[6, 9, 10]} intensity={2.1} color="#fff1e6" />
+      <directionalLight position={[8, 12, 9]} intensity={2.8} color="#fff1e6" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.04}
+        shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={14} shadow-camera-bottom={-14} shadow-camera-near={1} shadow-camera-far={45} />
       <directionalLight position={[-9, 2, -6]} intensity={1.4} color="#ff8f7a" />
       <hemisphereLight args={['#ffd9d0', '#2a0d10', 0.5]} />
     </>
@@ -28,6 +29,9 @@ function Lights() {
 function Model({ tissue, part, onHover }: { tissue: Tissue; part: string | null; onHover: (p: string | null) => void }) {
   const { invalidate } = useThree();
   useEffect(() => () => tissue.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }), [tissue]);
+  useEffect(() => {
+    tissue.group.children.forEach((o) => { const m = (o as THREE.Mesh).material as THREE.Material; o.castShadow = m.opacity >= 0.7; o.receiveShadow = true; });
+  }, [tissue]);
   // the picked part glows; the rest is dimmed
   useEffect(() => {
     tissue.group.children.forEach((o) => {
@@ -50,6 +54,7 @@ function Model({ tissue, part, onHover }: { tissue: Tissue; part: string | null;
 /** Full-window tissue / cell view, opened by zooming into an organ. */
 export default function DeepView() {
   const deep = useStore((s) => s.deep);
+  const here = useStore((s) => s.here);
   const [part, setPart] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const id = deep[deep.length - 1];
@@ -79,7 +84,7 @@ export default function DeepView() {
     <Wrapper wheel={wheel}>
       {(setCamera) => (
         <>
-          <Canvas key={id} frameloop="demand" dpr={[1, 1.5]} camera={{ fov: 38, position: [d * 0.28, d * 0.36, d * 1.2], near: 0.1, far: 200 }}
+          <Canvas key={id} shadows="soft" frameloop="demand" dpr={[1, 1.5]} camera={{ fov: 38, position: [d * 0.28, d * 0.36, d * 1.2], near: 0.1, far: 200 }}
             gl={{ antialias: false, powerPreference: 'high-performance' }} onCreated={({ camera }) => setCamera(camera)}>
             <color attach="background" args={['#1b0a0d']} />
             <fog attach="fog" args={['#1b0a0d', d * 1.35, d * 3]} />
@@ -88,6 +93,7 @@ export default function DeepView() {
             <OrbitControls makeDefault minDistance={d * 0.35} maxDistance={d * 2.2} />
             <EffectComposer multisampling={0}>
               <N8AO aoRadius={0.9} distanceFalloff={1} intensity={2.6} halfRes />
+              <DepthOfField target={[0, 0, 0]} worldFocusRange={d * 0.75} bokehScale={2.2} />
               <Vignette darkness={0.55} offset={0.25} />
               <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
               <SMAA />
@@ -105,11 +111,17 @@ export default function DeepView() {
               </button>
             ))}
           </div>
+          {here.length > 1 && deep.length === 1 && (
+            <div className="absolute bottom-14 left-1/2 flex w-[90%] -translate-x-1/2 flex-wrap justify-center gap-1">
+              <span className="self-center text-xs text-white/70">At this spot:</span>
+              {here.map((h) => <button key={h.tissue} className={`btn pill ${h.tissue === id ? 'on' : ''}`} title={SCENES[h.tissue].title} onClick={() => useStore.getState().set({ deep: [h.tissue] })}>{h.label}</button>)}
+            </div>
+          )}
           <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap">
             <button className="btn pill" onClick={() => useStore.getState().leaveDeep()}>← {deep.length > 1 ? 'Up one level' : 'Back to body'}</button>
             {scene.deeper && <button className="btn pill" onClick={() => useStore.getState().goDeep(scene.deeper!)}>Go deeper → {SCENES[scene.deeper].title}</button>}
           </div>
-          {hover && <div className="pointer-events-none absolute bottom-14 left-1/2 -translate-x-1/2 whitespace-nowrap pill px-3 py-1">{hover}</div>}
+          {hover && <div className="pointer-events-none absolute bottom-32 left-1/2 -translate-x-1/2 whitespace-nowrap pill px-3 py-1">{hover}</div>}
         </>
       )}
     </Wrapper>

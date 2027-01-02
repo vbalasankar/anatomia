@@ -12,6 +12,7 @@ import { registry } from './registry';
 import Animator from './Animator';
 import { SpotSquare } from './Spot';
 import DeepTrigger from '../tissue/DeepTrigger';
+import { ORGAN_SYSTEMS } from '../tissue/pick';
 
 const DIR: Record<View, [number, number, number]> = { front: [0, 0, 1], back: [0, 0, -1], left: [1, 0, 0], right: [-1, 0, 0], top: [0, 1, 0.001] };
 
@@ -22,7 +23,7 @@ function Studio() {
     const pm = new THREE.PMREMGenerator(gl);
     const env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = env;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.42;
     return () => { env.dispose(); pm.dispose(); scene.environment = null; };
   }, [gl, scene]);
   return null;
@@ -102,15 +103,17 @@ export default function Viewer() {
   const selected = useStore((s) => s.selected);
   const byId = useStore((s) => s.byId);
   const sex = useStore((s) => s.sex);
+  const probe = useStore((s) => s.probe);
   const [wanted, setWanted] = useState<Set<string>>(new Set());
   // lazy loading: a system is fetched the first time it is shown, then kept
   useEffect(() => {
     const next = new Set(wanted);
     SYSTEMS.forEach((s) => visible[s.id] && next.add(s.id));
     if (motion === 'breath') next.add('muscular'); // for the diaphragm
+    if (probe) ORGAN_SYSTEMS.forEach((s) => next.add(s));
     if (sex === 'male' && selected.some((id) => byId.get(id)?.system === 'muscular')) next.add('attachments');
     if (next.size !== wanted.size) setWanted(next);
-  }, [visible, selected, byId, wanted, sex, motion]);
+  }, [visible, selected, byId, wanted, sex, motion, probe]);
   useEffect(() => { setWanted((w) => (sex === 'female' && w.has('attachments') ? new Set([...w].filter((x) => x !== 'attachments')) : w)); }, [sex]);
 
   return (
@@ -118,8 +121,9 @@ export default function Viewer() {
       <Canvas frameloop="demand" dpr={[1, 1.75]} gl={{ antialias: false, alpha: true, powerPreference: 'high-performance' }}
         onPointerMissed={(e) => { if (e.type === 'click' && !useStore.getState().quiz) useStore.getState().select(null); }}>
         <Studio />
-        <directionalLight position={[2, 3, 4]} intensity={1.6} />
-        <directionalLight position={[-3, 1, -2]} intensity={0.9} color="#9db8ff" />
+        <directionalLight position={[2.5, 3, 3]} intensity={2.1} color="#fff0e2" />
+        <directionalLight position={[-3, 1, 1.5]} intensity={0.5} color="#b9ccff" />
+        <directionalLight position={[-1, 2.5, -3.5]} intensity={1.8} color="#ffd2c0" />
         <Rig />
         {byId.size > 0 && SYSTEMS.map((s) => s.id).concat('attachments').filter((id) => wanted.has(id) && [...byId.values()].some((x) => x.system === id)).map((id) => (
           <Suspense key={`${sex}-${id}`} fallback={null}><SystemModel system={id} sex={sex} /></Suspense>
