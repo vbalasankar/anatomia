@@ -1,6 +1,7 @@
 import { MOTIONS, uniforms, type Motion } from './scene/motion';
 import type { Note } from './data/catalog';
 import { create } from 'zustand';
+import { event } from './analytics';
 import type { Structure, SystemId } from './data/catalog';
 
 export type View = 'front' | 'back' | 'left' | 'right' | 'top';
@@ -81,17 +82,24 @@ export const useStore = create<State>((set, get) => ({
   deep: [],
   here: [],
   probe: false,
-  goDeep: (scene) => set({ deep: [...get().deep, scene] }),
+  goDeep: (scene) => { event('tissue_view_opened', { scene }); set({ deep: [...get().deep, scene] }); },
   leaveDeep: () => set({ deep: get().deep.slice(0, -1), here: get().deep.length > 1 ? get().here : [] }),
-  sex: 'male', setSex: (sex) => { void loadBody(sex); }, zoomOnClick: true, spot: null, theme: initialTheme(), reading: null,
+  sex: 'male', setSex: (sex) => { event('body_switched', { sex }); void loadBody(sex); }, zoomOnClick: true, spot: null, theme: initialTheme(), reading: null,
   byId: new Map(), definitions: {}, notes: {},
   visible: { muscular: true, skeletal: true }, opacity: {},
   selected: [], hovered: null, removed: [],
   isolate: false, ghost: false, dissect: false, explode: 0, attach: false, motion: null, fascia: false, drawn: true, ortho: false, phong: false, ao: true,
   command: null, cases: false, quiz: false, quizClick: null,
-  set: (p) => set(p),
+  set: (p) => {
+    const s = get();
+    if (p.cases === true && !s.cases) event('cases_opened');
+    if (p.quiz === true && !s.quiz) event('quiz_opened');
+    if (p.theme && p.theme !== s.theme) event('theme_changed', { theme: p.theme });
+    set(p);
+  },
   select: (id, additive) => {
     const cur = get().selected;
+    if (id) event('structure_selected', { id, additive: !!additive });
     if (!id) return set({ deep: [], here: [], selected: [], isolate: false, spot: null, ...(get().spot ? { ghost: false } : {}) });
     set({ deep: [], here: [], spot: null, selected: additive ? (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]) : [id] });
   },
@@ -100,6 +108,7 @@ export const useStore = create<State>((set, get) => ({
   play: (id) => {
     const { motion, visible, opacity, run } = get();
     if (motion === id) { set({ motion: null, visible: before?.visible ?? visible, opacity: before?.opacity ?? {} }); return run({ kind: 'reset' }); }
+    event('motion_played', { motion: id });
     if (!motion) before = { visible, opacity };
     const show = MOTIONS.find((m) => m.id === id)!.show;
     set({ motion: id, visible: Object.fromEntries(show.map((s) => [s, true])), removed: [], selected: [], isolate: false, explode: 0, opacity: { skeletal: 0.22 } });
